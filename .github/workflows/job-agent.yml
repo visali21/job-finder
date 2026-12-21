@@ -1,0 +1,121 @@
+name: Job Agent
+
+# GitHub often delays or skips cron runs, so this checks every hour (at :41, a quiet minute)
+# and only runs the agent when the current time slot hasn't run yet today:
+#   10 AM – 12:59 PM IST → slot 0     1 PM – 3:59 PM → slot 1
+#   4 PM – 7:59 PM IST   → slot 2     8 PM – 11:59 PM → slot 3
+# If one trigger is dropped, the next hour catches up. Skipped checks take a few seconds.
+on:
+  schedule:
+    - cron: "41 4-17 * * *"   # 10:11 AM – 11:11 PM IST, every hour
+  workflow_dispatch:          # Run workflow button: always runs
+
+permissions:
+  contents: read
+  actions: read      # lets the deploy step find the uploaded site
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    outputs:
+      run: ${{ steps.slot.outputs.run }}
+      slot: ${{ steps.slot.outputs.slot }}
+      pages_url: ${{ steps.slot.outputs.pages_url }}
+    steps:
+      - id: slot
+        name: Has this time slot already run today?
+        run: |
+          OWNER="${GITHUB_REPOSITORY_OWNER,,}"
+          PAGES_URL="https://${OWNER}.github.io/${GITHUB_REPOSITORY#*/}"
+          echo "pages_url=$PAGES_URL" >> "$GITHUB_OUTPUT"
+
+          slot_of() {  # IST hour → slot (or empty before 10 AM)
+            local h=$((10#$1))
+            if   [ $h -ge 20 ]; then echo 3
+            elif [ $h -ge 16 ]; then echo 2
+            elif [ $h -ge 13 ]; then echo 1
+            elif [ $h -ge 10 ]; then echo 0
+            fi
+          }
+          TODAY=$(TZ=Asia/Kolkata date +%F)
+          SLOT=$(slot_of "$(TZ=Asia/Kolkata date +%H)")
+          echo "IST now: $(TZ=Asia/Kolkata date '+%F %H:%M')  slot: ${SLOT:-none}"
+
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "Manual run – running now"
+            echo "slot=${SLOT:-0}" >> "$GITHUB_OUTPUT"
+            echo "run=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [ -z "$SLOT" ]; then
+            echo "Before 10 AM IST – nothing to do"
+            echo "run=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "slot=$SLOT" >> "$GITHUB_OUTPUT"
+
+          # Run times already done today, read from the live dashboard data
+          DONE=$(curl -fsSL --max-time 20 "$PAGES_URL/jobs.json?nocache=$(date +%s)" \
+                 | jq -r --arg d "$TODAY" '.runs[]?.at | select(startswith($d)) | .[11:13]' || true)
+          for h in $DONE; do
+            if [ "$(slot_of "$h")" = "$SLOT" ]; then
+              echo "Slot $SLOT already ran today (at $h:xx IST) – skipping"
+              echo "run=false" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+          done
+          echo "Slot $SLOT hasn't run yet today – running"
+          echo "run=true" >> "$GITHUB_OUTPUT"
+
+  find-jobs:
+    needs: check
+    if: needs.check.outputs.run == 'true'
+    runs-on: ubuntu-latest
+    # Build, upload and deploy in ONE job, so the deploy step always sees the uploaded site
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy1.outputs.page_url || steps.deploy2.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Cache Rust build
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            agent/target
+          key: rust-${{ runner.os }}-${{ hashFiles('agent/Cargo.lock') }}
+
+      - name: Run Rust job agent
+        run: cargo run --release --manifest-path agent/Cargo.toml
+        env:
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          SLOT: ${{ needs.check.outputs.slot }}
+          PAGES_URL: ${{ needs.check.outputs.pages_url }}
+
+      - uses: actions/configure-pages@v6
+        continue-on-error: true   # only reads Pages settings; a GitHub hiccup here shouldn't stop the deploy
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+
+      # Deploy, and if GitHub's artifact service is slow to list the upload, wait and try once more
+      - id: deploy1
+        uses: actions/deploy-pages@v5
+        continue-on-error: true
+
+      - name: Wait before retrying deploy
+        if: steps.deploy1.outcome == 'failure'
+        run: sleep 45
+
+      - id: deploy2
+        if: steps.deploy1.outcome == 'failure'
+        uses: actions/deploy-pages@v5
