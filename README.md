@@ -1,6 +1,6 @@
 # Job Tracker – Rust Job Agent + Dashboard (PWA)
 
-> © 2026 Sandeep Miriyala. Licensed under [Creative Commons Attribution-NonCommercial 4.0 International](LICENSE). Commercial use requires separate permission.
+> Based on the open "job-finder" project by Sandeep Miriyala, licensed under [Creative Commons Attribution-NonCommercial 4.0 International](LICENSE). Personal, non-commercial use only; commercial use requires permission from the original author.
 
 Four times a day (around 10 AM, 1 PM, 4 PM and 9 PM IST) a GitHub Action runs a **Rust** agent that:
 
@@ -32,7 +32,7 @@ See [Project Purpose, License, and Use](docs/project-purpose-and-use.md) for add
 2. **Repo secret:** Settings → Secrets and variables → Actions → New repository secret → Name `GROQ_API_KEY`.
 3. **Pages:** Settings → Pages → Source: **GitHub Actions**. The repo must be **Public**.
 4. **First run:** Actions → **Job Agent** → Run workflow (first run ~3–5 min while Rust compiles; later runs are faster thanks to caching).
-5. Open `https://sandeep-miriyala.github.io/job-finder/` → **Install app** (Android/desktop) or Share → Add to Home Screen (iPhone).
+5. Open `https://visali21.github.io/job-finder/` → **Install app** (Android/desktop) or Share → Add to Home Screen (iPhone).
 
 ## Project structure
 
@@ -48,7 +48,7 @@ See [Project Purpose, License, and Use](docs/project-purpose-and-use.md) for add
 | `.github/workflows/quality.yml` | Formatting, tests, Clippy and dependency security audit |
 
 ## Change what it searches for
-Edit `profile.json` → `searches`. Each run uses `searches_per_run` lines (default 2) and moves on to the next lines in the following run, so all 16 lines are covered every 2 days while staying inside Groq's free daily tokens. Write them like Google searches, e.g. `site:naukri.com .NET technical lead Hyderabad`.
+Edit `profile.json` → `searches`. Each run uses `searches_per_run` lines (default 2) and moves on to the next lines in the following run, so all 24 lines are covered every 2 days while staying inside Groq's free daily tokens. Write them like Google searches, e.g. `site:naukri.com automation test engineer Chennai`.
 
 ## How the schedule works
 GitHub often runs cron jobs late or skips them. So the workflow checks **every hour from 10:11 AM to 11:11 PM IST**. Each check reads the run log in your live `jobs.json` and runs the agent only if the current slot hasn't run yet today:
@@ -64,7 +64,7 @@ If GitHub drops one trigger, the next hour catches up. A skipped check takes a f
 
 ## Where jobs come from
 - **Job portals** (Groq web search): LinkedIn Jobs, Naukri, Foundit (Monster India), Indeed, Shine, TimesJobs, Instahyre, Glassdoor, Hirist, iimjobs, Cutshort and company career pages.
-- **HR / recruiter hiring posts on LinkedIn**: searches like `site:linkedin.com/posts #hiring .NET lead Hyderabad`, with hashtags #hiring, #hiringnow, #immediatejoiners, #jobopening, #dotnetjobs, #genaijobs. The recruiter's email is picked up when the post shows one.
+- **HR / recruiter hiring posts on LinkedIn**: searches like `site:linkedin.com/posts #hiring automation testing Chennai`, with hashtags #hiring, #hiringnow, #immediatejoiners, #jobopening, #qajobs, #testingjobs. The recruiter's email is picked up when the post shows one.
 - **Google Alerts** (free, uses no AI tokens), see below.
 - **Remote job sites** (open to India): Wellfound, Turing, Uplers, Arc.dev, We Work Remotely, Himalayas and RemoteOK. These are found through public web search only; one is searched each day in the 9 PM run, as a third search. Any search line containing `remote` (and not `linkedin`) goes into this group.
 
@@ -75,7 +75,7 @@ If GitHub drops one trigger, the next hour catches up. A skipped check takes a f
 LinkedIn **groups** and the logged-in **hashtag feed** need a LinkedIn login, so no tool can read them automatically. Public hiring posts that search engines index are found through the searches above.
 
 ### Add Google Alerts (recommended)
-1. Go to https://www.google.com/alerts and type a search, e.g. `".NET" "technical lead" hiring Hyderabad`.
+1. Go to https://www.google.com/alerts and type a search, e.g. `"automation test engineer" hiring Chennai`.
 2. **Show options** → How often: *As-it-happens* · Sources: *Automatic* · Region: *India* · **Deliver to: RSS feed** → **Create alert**.
 3. Click the RSS icon next to the alert and copy its address.
 4. Paste it into `profile.json`:
@@ -86,11 +86,10 @@ LinkedIn **groups** and the logged-in **hashtag feed** need a LinkedIn login, so
    ```
 Add up to 10 alerts. Good ones:
 - For safety, the agent accepts only HTTPS Google Alerts feed URLs (`www.google.com/alerts/feeds/`) and does not follow redirects.
-- `site:linkedin.com/jobs ".NET" lead Hyderabad` (LinkedIn job pages)
-- `site:linkedin.com/posts hiring ".NET" Hyderabad` (HR hiring posts)
-- `#hiring ".NET" Hyderabad`
-- `"GenAI engineer" hiring India`
-- `"LangChain" jobs Hyderabad`
+- `site:linkedin.com/jobs "automation test engineer" Chennai` (LinkedIn job pages)
+- `site:linkedin.com/posts hiring "automation testing" Chennai` (HR hiring posts)
+- `#hiring "Selenium" Chennai`
+- `"Playwright" automation tester jobs Chennai`
 
 (Google Jobs, the job box in Google search, has no free feed, so Google Alerts is the free way to get Google results.)
 
@@ -133,4 +132,4 @@ Add up to 10 alerts. Good ones:
 Icons: YuktAI brand mark.
 
 ---
-© 2026 Sandeep Miriyala · [CC BY-NC 4.0](LICENSE)
+Original work © 2026 Sandeep Miriyala · [CC BY-NC 4.0](LICENSE)

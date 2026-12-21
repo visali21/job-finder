@@ -5,7 +5,7 @@ name: Fork & Star Report
 # or when you click "Run workflow" (always sends a full report).
 #
 # Secrets needed (Settings → Secrets and variables → Actions):
-#   GMAIL_USER          your Gmail address, e.g. vanisandeep@gmail.com
+#   GMAIL_USER          your Gmail address, e.g. yourname@gmail.com
 #   GMAIL_APP_PASSWORD  a 16-letter Gmail App Password (not your normal password)
 #   REPORT_TO           optional – where to send; defaults to GMAIL_USER
 on:

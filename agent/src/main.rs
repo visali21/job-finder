@@ -1523,16 +1523,16 @@ mod tests {
     #[test]
     fn phone_scrub() {
         assert_eq!(
-            scrub_phone("Regards,\nSandeep\n+91 9000012345\nme@x.com"),
-            "Regards,\nSandeep\nme@x.com"
+            scrub_phone("Regards,\nAlex\n+91 9000012345\nme@x.com"),
+            "Regards,\nAlex\nme@x.com"
         );
         assert_eq!(
-            scrub_phone("Sandeep | Phone: +91 90000 12345 | me@x.com"),
-            "Sandeep | me@x.com"
+            scrub_phone("Alex | Phone: +91 90000 12345 | me@x.com"),
+            "Alex | me@x.com"
         );
         assert_eq!(
-            scrub_phone("Sandeep, 9000012345, me@x.com"),
-            "Sandeep, me@x.com"
+            scrub_phone("Alex, 9000012345, me@x.com"),
+            "Alex, me@x.com"
         );
         assert_eq!(
             scrub_phone("10+ years, 2026 budget 500000"),
