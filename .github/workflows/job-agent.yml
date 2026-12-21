@@ -37,7 +37,7 @@ jobs:
 
           slot_of() {  # IST hour → slot (or empty before 10 AM)
             local h=$((10#$1))
-            if   [ $h -ge 20 ]; then echo 3
+            if   [ $h -ge 21 ]; then echo 3
             elif [ $h -ge 16 ]; then echo 2
             elif [ $h -ge 13 ]; then echo 1
             elif [ $h -ge 10 ]; then echo 0
