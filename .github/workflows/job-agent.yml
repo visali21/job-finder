@@ -3,7 +3,7 @@ name: Job Agent
 # GitHub often delays or skips cron runs, so this checks every hour (at :41, a quiet minute)
 # and only runs the agent when the current time slot hasn't run yet today:
 #   10 AM – 12:59 PM IST → slot 0     1 PM – 3:59 PM → slot 1
-#   4 PM – 7:59 PM IST   → slot 2     8 PM – 11:59 PM → slot 3
+#   4 PM – 8:59 PM IST   → slot 2     9 PM – 11:59 PM → slot 3
 # If one trigger is dropped, the next hour catches up. Skipped checks take a few seconds.
 on:
   schedule:

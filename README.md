@@ -2,7 +2,7 @@
 
 > © 2026 Sandeep Miriyala. Licensed under [Creative Commons Attribution-NonCommercial 4.0 International](LICENSE). Commercial use requires separate permission.
 
-Four times a day (around 10 AM, 1 PM, 4 PM and 8 PM IST) a GitHub Action runs a **Rust** agent that:
+Four times a day (around 10 AM, 1 PM, 4 PM and 9 PM IST) a GitHub Action runs a **Rust** agent that:
 
 1. Uses **Groq web search** to find publicly indexed job listings on **LinkedIn, Naukri, Indeed, Foundit, Instahyre, Glassdoor, Hirist**, remote job sites and company career pages. It does not call job-board APIs or fetch job-board pages directly.
 2. Removes duplicates, irrelevant and old postings (older than 10 days), and keeps history from earlier runs.
@@ -57,8 +57,8 @@ GitHub often runs cron jobs late or skips them. So the workflow checks **every h
 |---|---|
 | 0 | 10:00 AM – 12:59 PM |
 | 1 | 1:00 PM – 3:59 PM |
-| 2 | 4:00 PM – 7:59 PM |
-| 3 | 8:00 PM – 11:59 PM |
+| 2 | 4:00 PM – 8:59 PM |
+| 3 | 9:00 PM – 11:59 PM |
 
 If GitHub drops one trigger, the next hour catches up. A skipped check takes a few seconds. **Run workflow** always runs, and counts as that slot's run.
 
@@ -66,7 +66,7 @@ If GitHub drops one trigger, the next hour catches up. A skipped check takes a f
 - **Job portals** (Groq web search): LinkedIn Jobs, Naukri, Foundit (Monster India), Indeed, Shine, TimesJobs, Instahyre, Glassdoor, Hirist, iimjobs, Cutshort and company career pages.
 - **HR / recruiter hiring posts on LinkedIn**: searches like `site:linkedin.com/posts #hiring .NET lead Hyderabad`, with hashtags #hiring, #hiringnow, #immediatejoiners, #jobopening, #dotnetjobs, #genaijobs. The recruiter's email is picked up when the post shows one.
 - **Google Alerts** (free, uses no AI tokens), see below.
-- **Remote job sites** (open to India): Wellfound, Turing, Uplers, Arc.dev, We Work Remotely, Himalayas and RemoteOK. These are found through public web search only; one is searched each day in the 8 PM run, as a third search. Any search line containing `remote` (and not `linkedin`) goes into this group.
+- **Remote job sites** (open to India): Wellfound, Turing, Uplers, Arc.dev, We Work Remotely, Himalayas and RemoteOK. These are found through public web search only; one is searched each day in the 9 PM run, as a third search. Any search line containing `remote` (and not `linkedin`) goes into this group.
 
 **Every run includes a LinkedIn search** (LinkedIn Jobs or HR hiring posts) plus one other portal. Lines containing `linkedin` take turns on their own, and the other portals take turns separately.
 
