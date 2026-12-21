@@ -1137,7 +1137,7 @@ fn next_runs_ist() -> Vec<String> {
         "10:00 AM".into(),
         "1:00 PM".into(),
         "4:00 PM".into(),
-        "9:00 PM".into(),
+        "9:45 PM".into(),
     ]
 }
 

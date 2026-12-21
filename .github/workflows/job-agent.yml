@@ -7,7 +7,9 @@ name: Job Agent
 # If one trigger is dropped, the next hour catches up. Skipped checks take a few seconds.
 on:
   schedule:
-    - cron: "41 4-17 * * *"   # 10:11 AM – 11:11 PM IST, every hour
+    - cron: "41 4-14 * * *"   # 10:11 AM - 8:11 PM IST, every hour
+    - cron: "15 16 * * *"     # 9:45 PM IST (last daily run)
+    - cron: "41 16-17 * * *"  # 10:11 PM and 11:11 PM IST, catch-up if 9:45 PM was dropped
   workflow_dispatch:          # Run workflow button: always runs
 
 permissions:
