@@ -1137,7 +1137,7 @@ fn next_runs_ist() -> Vec<String> {
         "10:00 AM".into(),
         "1:00 PM".into(),
         "4:00 PM".into(),
-        "8:00 PM".into(),
+        "9:00 PM".into(),
     ]
 }
 
@@ -1530,10 +1530,7 @@ mod tests {
             scrub_phone("Alex | Phone: +91 90000 12345 | me@x.com"),
             "Alex | me@x.com"
         );
-        assert_eq!(
-            scrub_phone("Alex, 9000012345, me@x.com"),
-            "Alex, me@x.com"
-        );
+        assert_eq!(scrub_phone("Alex, 9000012345, me@x.com"), "Alex, me@x.com");
         assert_eq!(
             scrub_phone("10+ years, 2026 budget 500000"),
             "10+ years, 2026 budget 500000"
