@@ -53,6 +53,7 @@
   "domain_bonus": ["bank", "bfsi", "fintech", "financial", "payments"],
   "exclude": ["manual testing only", "sales executive", "telecaller", "data entry", "10+ years", "8+ years", "architect", "manager"],
   "allowed_sites": ["linkedin.com", "naukri.com", "foundit.in", "indeed.com", "shine.com", "timesjobs.com", "instahyre.com", "glassdoor.co.in", "glassdoor.com", "hirist.tech", "hirist.com", "iimjobs.com", "cutshort.io", "apna.co", "talent.com", "simplyhired.co.in", "hiring.cafe", "wellfound.com", "weworkremotely.com", "himalayas.app", "remoteok.com", "uplers.com", "arc.dev", "zohorecruit.com", "zoho.com", "cognizant.com", "freshworks.com", "tcs.com", "infosys.com", "wipro.com", "hcltech.com", "accenture.com", "capgemini.com", "myworkdayjobs.com", "greenhouse.io", "lever.co", "ashbyhq.com", "smartrecruiters.com"],
+  "require_post_date": true,
   "max_post_age_days": 10,
   "keep_days": 10,
   "dashboard_min_score": 40,

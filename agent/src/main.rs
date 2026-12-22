@@ -58,6 +58,9 @@ struct Profile {
     min_score_for_cover_letter: i64,
     #[serde(default = "default_searches_per_run")]
     searches_per_run: usize,
+    /// Drop jobs that have no readable posting date (they may be old or closed)
+    #[serde(default)]
+    require_post_date: bool,
     /// Drop jobs posted more than this many days ago
     #[serde(default = "default_max_post_age")]
     max_post_age_days: i64,
@@ -821,6 +824,28 @@ fn post_age_days(posted: &str, today: NaiveDate) -> Option<i64> {
     None
 }
 
+/// A LinkedIn post link carries its creation time: the activity ID's top bits are Unix milliseconds.
+fn linkedin_post_date(link: &str) -> Option<String> {
+    let id: i64 = Regex::new(r"linkedin\.com/posts/[^?#]*activity-(\d{19})")
+        .ok()?
+        .captures(link)?[1]
+        .parse()
+        .ok()?;
+    let created = chrono::DateTime::from_timestamp_millis(id >> 22)?;
+    Some(
+        created
+            .with_timezone(&Kolkata)
+            .format("%Y-%m-%d")
+            .to_string(),
+    )
+}
+
+/// Text left over from reading a search page, not a real job title
+fn is_junk_title(title: &str) -> bool {
+    let t = title.to_lowercase();
+    t.contains("viewing lines") || t.contains("+ qa automation engineer jobs")
+}
+
 /// Find a "posted 3 days ago" style phrase inside page text
 fn find_posted(text: &str) -> String {
     Regex::new(r"(?i)(\d+\+?\s*(?:day|week|month|year)s?\s+ago|just posted|today|yesterday)")
@@ -1369,6 +1394,15 @@ async fn main() -> Result<()> {
         );
     }
     let before = found.len();
+    for j in found.iter_mut() {
+        if let Some(date) = linkedin_post_date(&j.url) {
+            j.posted = date;
+        }
+    }
+    found.retain(|j| {
+        !is_junk_title(&j.title)
+            && (!p.require_post_date || post_age_days(&j.posted, today_d).is_some())
+    });
     found.retain_mut(|j| match post_age_days(&j.posted, today_d) {
         Some(age) if age > p.max_post_age_days => false,
         Some(age) => {
@@ -1456,9 +1490,16 @@ async fn main() -> Result<()> {
         .format("%Y-%m-%d")
         .to_string();
     let max_age = p.max_post_age_days;
+    for j in db.jobs.iter_mut() {
+        if let Some(date) = linkedin_post_date(&j.url) {
+            j.posted = date;
+        }
+    }
     db.jobs.retain(|j| {
         (j.first_seen.is_empty() || j.first_seen >= cutoff)
             && is_allowed_site(&j.url, &p.allowed_sites)
+            && !is_junk_title(&j.title)
+            && (!p.require_post_date || post_age_days(&j.posted, today_d).is_some())
             && post_age_days(&j.posted, today_d).is_none_or(|a| a <= max_age)
             && (!p.require_skill_match || {
                 let text = format!("{} {}", j.title, j.summary).to_lowercase();
@@ -1538,6 +1579,18 @@ mod tests {
         assert_eq!(post_age_days("3 days ago", today), Some(3));
         assert_eq!(post_age_days("30+ days ago", today), Some(30));
         assert_eq!(post_age_days("", today), None);
+    }
+    #[test]
+    fn linkedin_dates() {
+        // 2025-01-01 12:00 UTC, encoded the way LinkedIn builds activity IDs
+        let id: i64 = 1_735_732_800_000 << 22;
+        let link = format!("https://in.linkedin.com/posts/someone_hiring-activity-{id}-Ab1c");
+        assert_eq!(linkedin_post_date(&link).as_deref(), Some("2025-01-01"));
+        assert_eq!(
+            linkedin_post_date("https://www.linkedin.com/jobs/view/4214030211"),
+            None
+        );
+        assert!(is_junk_title("www.linkedin.com - viewing lines [0 - 49]"));
     }
     #[test]
     fn approved_sites() {

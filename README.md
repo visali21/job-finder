@@ -102,7 +102,7 @@ Add up to 10 alerts. Good ones:
 - `max_post_age_days` (default **10**) in `profile.json`: jobs posted earlier are dropped, both new ones and ones already on the dashboard. "3 days ago" style dates are turned into real dates.
 - `keep_days` (default **10**): jobs are removed 10 days after they were first found. Your Applied / Interview counts stay, because they're saved in your browser.
 - Dates like `2026-12-04`, `4 Dec 2026`, `Dec 4, 2026`, `04/12/2026` and `3 days ago` are all understood.
-- Jobs with no posting date are kept, because their age can't be checked.
+- With `require_post_date: true`, jobs with no posting date are dropped. For LinkedIn posts the date is read from the link.
 
 ## Dashboard filters
 - The dashboard opens on **Today**. Pick another date with **Posted on** (up to 10 days back), or click **Last 10 days** to see everything.
