@@ -92,6 +92,9 @@ Add up to 10 alerts. Good ones:
 
 (Google Jobs, the job box in Google search, has no free feed, so Google Alerts is the free way to get Google results.)
 
+## Only trusted sites
+`allowed_sites` in `profile.json` lists the job boards and company sites you trust. Listings from any other site are dropped. Leave the list empty to keep every site.
+
 ## Only relevant jobs
 `require_skill_match: true` drops any job whose title and summary mention none of your `core_skills` or `ai_skills`. This removes results like building architects, interior designers, sales and writing jobs. Set it to `false` to keep everything.
 

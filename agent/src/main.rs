@@ -40,6 +40,9 @@ struct Profile {
     good_locations: Vec<String>,
     domain_bonus: Vec<String>,
     exclude: Vec<String>,
+    /// Only keep jobs linked from these sites (subdomains included). Empty = keep every site.
+    #[serde(default)]
+    allowed_sites: Vec<String>,
     /// Google Alerts RSS feeds set to "Deliver to: RSS feed"
     #[serde(default)]
     alert_feeds: Vec<String>,
@@ -164,6 +167,23 @@ fn safe_http_url(value: &str) -> bool {
         && url.host_str().is_some()
         && url.username().is_empty()
         && url.password().is_none()
+}
+
+/// True when the job link is on an approved site or one of its subdomains.
+fn is_allowed_site(link: &str, allowed: &[String]) -> bool {
+    if allowed.is_empty() {
+        return true;
+    }
+    let Ok(url) = reqwest::Url::parse(link) else {
+        return false;
+    };
+    let Some(host) = url.host_str() else {
+        return false;
+    };
+    allowed.iter().any(|site| {
+        host.strip_suffix(site.as_str())
+            .is_some_and(|rest| rest.is_empty() || rest.ends_with('.'))
+    })
 }
 
 fn is_allowed_alert_feed(value: &str) -> bool {
@@ -1328,6 +1348,10 @@ async fn main() -> Result<()> {
 
     // Keep only recent postings. Relative dates ("3 days ago") become real dates for the dashboard.
     let today_d = now.date_naive();
+    // Drop listings from sites that aren't on the approved list (copycat job portals)
+    let before = found.len();
+    found.retain(|j| is_allowed_site(&j.url, &p.allowed_sites));
+    println!("From approved sites: {} of {}", found.len(), before);
     // Drop jobs that mention none of your skills (e.g. building architects, sales, writers)
     if p.require_skill_match {
         let before = found.len();
@@ -1434,6 +1458,7 @@ async fn main() -> Result<()> {
     let max_age = p.max_post_age_days;
     db.jobs.retain(|j| {
         (j.first_seen.is_empty() || j.first_seen >= cutoff)
+            && is_allowed_site(&j.url, &p.allowed_sites)
             && post_age_days(&j.posted, today_d).is_none_or(|a| a <= max_age)
             && (!p.require_skill_match || {
                 let text = format!("{} {}", j.title, j.summary).to_lowercase();
@@ -1513,6 +1538,19 @@ mod tests {
         assert_eq!(post_age_days("3 days ago", today), Some(3));
         assert_eq!(post_age_days("30+ days ago", today), Some(30));
         assert_eq!(post_age_days("", today), None);
+    }
+    #[test]
+    fn approved_sites() {
+        let allowed = vec!["naukri.com".to_string()];
+        assert!(is_allowed_site("https://www.naukri.com/job-1", &allowed));
+        assert!(is_allowed_site("https://naukri.com/job-1", &allowed));
+        assert!(!is_allowed_site("https://fakenaukri.com/job-1", &allowed));
+        assert!(!is_allowed_site(
+            "https://naukri.com.example.net/x",
+            &allowed
+        ));
+        assert!(!is_allowed_site("not a link", &allowed));
+        assert!(is_allowed_site("https://any.example/x", &[]));
     }
     #[test]
     fn phone_scrub() {
