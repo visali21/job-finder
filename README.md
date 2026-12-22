@@ -2,7 +2,7 @@
 
 > Based on the open "job-finder" project by Sandeep Miriyala, licensed under [Creative Commons Attribution-NonCommercial 4.0 International](LICENSE). Personal, non-commercial use only; commercial use requires permission from the original author.
 
-Four times a day (around 10 AM, 1 PM, 4 PM and 9:45 PM IST) a GitHub Action runs a **Rust** agent that:
+Three times a day (around 8 AM, 12 PM and 4 PM IST) a GitHub Action runs a **Rust** agent that:
 
 1. Uses **Groq web search** to find publicly indexed job listings on **LinkedIn, Naukri, Indeed, Foundit, Instahyre, Glassdoor, Hirist**, remote job sites and company career pages. It does not call job-board APIs or fetch job-board pages directly.
 2. Removes duplicates, irrelevant and old postings (older than 10 days), and keeps history from earlier runs.
@@ -44,29 +44,28 @@ See [Project Purpose, License, and Use](docs/project-purpose-and-use.md) for add
 | `.github/workflows/fork-report.yml` | Daily email listing who forked or starred the repo (needs `GMAIL_USER` and `GMAIL_APP_PASSWORD` secrets) |
 | `site/index.html` | Dashboard (tracker, charts, cover letters) |
 | `site/sw.js`, `site/manifest.webmanifest`, `site/icons/` | PWA (install + offline) |
-| `.github/workflows/job-agent.yml` | Hourly check → runs the agent once per time slot, then deploys |
+| `.github/workflows/job-agent.yml` | Runs the agent at each time slot, then deploys |
 | `.github/workflows/quality.yml` | Formatting, tests, Clippy and dependency security audit |
 
 ## Change what it searches for
 Edit `profile.json` → `searches`. Each run uses `searches_per_run` lines (default 2) and moves on to the next lines in the following run, so all 39 lines are covered every 2 days while staying inside Groq's free daily tokens. Write them like Google searches, e.g. `site:naukri.com automation test engineer Chennai`.
 
 ## How the schedule works
-GitHub often runs cron jobs late or skips them. So the workflow checks **every hour from 10:11 AM to 11:11 PM IST**. Each check reads the run log in your live `jobs.json` and runs the agent only if the current slot hasn't run yet today:
+GitHub often runs cron jobs late or skips them. So each time has **two backup checks** (20 minutes and 1 hour later). Each check reads the run log in your live `jobs.json` and runs the agent only if the current slot hasn't run yet today:
 
 | Slot | IST window |
 |---|---|
-| 0 | 10:00 AM – 12:59 PM |
-| 1 | 1:00 PM – 3:59 PM |
-| 2 | 4:00 PM – 8:59 PM |
-| 3 | 9:00 PM – 11:59 PM |
+| 0 | 8:00 AM – 11:59 AM |
+| 1 | 12:00 PM – 3:59 PM |
+| 2 | 4:00 PM onwards |
 
-If GitHub drops one trigger, the next hour catches up. A skipped check takes a few seconds. **Run workflow** always runs, and counts as that slot's run.
+If GitHub drops one trigger, a backup check catches up. A skipped check takes a few seconds. **Run workflow** always runs, and counts as that slot's run.
 
 ## Where jobs come from
 - **Job portals** (Groq web search): LinkedIn Jobs, Naukri, Foundit (Monster India), Indeed, Shine, TimesJobs, Instahyre, Glassdoor, Hirist, iimjobs, Cutshort and company career pages.
 - **HR / recruiter hiring posts on LinkedIn**: searches like `site:linkedin.com/posts #hiring automation testing Chennai`, with hashtags #hiring, #hiringnow, #immediatejoiners, #jobopening, #qajobs, #testingjobs. The recruiter's email is picked up when the post shows one.
 - **Google Alerts** (free, uses no AI tokens), see below.
-- **Remote job sites** (open to India): Wellfound, Turing, Uplers, Arc.dev, We Work Remotely, Himalayas and RemoteOK. These are found through public web search only; one is searched each day in the 9:45 PM run, as a third search. Any search line containing `remote` (and not `linkedin`) goes into this group.
+- **Remote job sites** (open to India): Wellfound, Turing, Uplers, Arc.dev, We Work Remotely, Himalayas and RemoteOK. These are found through public web search only; one is searched each day in the 4 PM run, as a third search. Any search line containing `remote` (and not `linkedin`) goes into this group.
 
 **Every run includes a LinkedIn search** (LinkedIn Jobs or HR hiring posts) plus one other portal. Lines containing `linkedin` take turns on their own, and the other portals take turns separately.
 

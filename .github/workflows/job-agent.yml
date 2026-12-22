@@ -1,15 +1,13 @@
 name: Job Agent
 
-# GitHub often delays or skips cron runs, so this checks every hour (at :41, a quiet minute)
-# and only runs the agent when the current time slot hasn't run yet today:
-#   10 AM – 12:59 PM IST → slot 0     1 PM – 3:59 PM → slot 1
-#   4 PM – 8:59 PM IST   → slot 2     9 PM – 11:59 PM → slot 3
-# If one trigger is dropped, the next hour catches up. Skipped checks take a few seconds.
+# Runs three times a day (IST). GitHub often delays or drops cron runs, so each time has two
+# backup checks that only run the agent if that time slot hasn't run yet today:
+#   8 AM - 11:59 AM → slot 0     12 PM - 3:59 PM → slot 1     4 PM onwards → slot 2
 on:
   schedule:
-    - cron: "41 4-14 * * *"   # 10:11 AM - 8:11 PM IST, every hour
-    - cron: "15 16 * * *"     # 9:45 PM IST (last daily run)
-    - cron: "41 16-17 * * *"  # 10:11 PM and 11:11 PM IST, catch-up if 9:45 PM was dropped
+    - cron: "30 2,6,10 * * *"   # 8:00 AM, 12:00 PM, 4:00 PM IST
+    - cron: "50 2,6,10 * * *"   # backup: 8:20 AM, 12:20 PM, 4:20 PM IST
+    - cron: "30 3,7,11 * * *"   # backup: 9:00 AM, 1:00 PM, 5:00 PM IST
   workflow_dispatch:          # Run workflow button: always runs
 
 permissions:
@@ -37,12 +35,11 @@ jobs:
           PAGES_URL="https://${OWNER}.github.io/${GITHUB_REPOSITORY#*/}"
           echo "pages_url=$PAGES_URL" >> "$GITHUB_OUTPUT"
 
-          slot_of() {  # IST hour → slot (or empty before 10 AM)
+          slot_of() {  # IST hour → slot (or empty before 8 AM)
             local h=$((10#$1))
-            if   [ $h -ge 21 ]; then echo 3
-            elif [ $h -ge 16 ]; then echo 2
-            elif [ $h -ge 13 ]; then echo 1
-            elif [ $h -ge 10 ]; then echo 0
+            if   [ $h -ge 16 ]; then echo 2
+            elif [ $h -ge 12 ]; then echo 1
+            elif [ $h -ge 8 ]; then echo 0
             fi
           }
           TODAY=$(TZ=Asia/Kolkata date +%F)
@@ -56,7 +53,7 @@ jobs:
             exit 0
           fi
           if [ -z "$SLOT" ]; then
-            echo "Before 10 AM IST – nothing to do"
+            echo "Before 8 AM IST – nothing to do"
             echo "run=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
