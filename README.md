@@ -48,7 +48,7 @@ See [Project Purpose, License, and Use](docs/project-purpose-and-use.md) for add
 | `.github/workflows/quality.yml` | Formatting, tests, Clippy and dependency security audit |
 
 ## Change what it searches for
-Edit `profile.json` → `searches`. Each run uses `searches_per_run` lines (currently 4) and moves on to the next lines in the following run, so all 57 lines are covered in about a week, subject to Groq's free daily limit. Write them like Google searches, e.g. `site:naukri.com automation test engineer Chennai`.
+Edit `profile.json` → `searches`. Each run uses `searches_per_run` lines (currently 4) and moves on to the next lines in the following run, so all 60 lines are covered in about a week, subject to Groq's free daily limit. Write them like Google searches, e.g. `site:naukri.com automation test engineer Chennai`.
 
 ## How the schedule works
 GitHub often runs cron jobs late or skips them. So each time has **two backup checks** (20 minutes and 1 hour later). Each check reads the run log in your live `jobs.json` and runs the agent only if the current slot hasn't run yet today:
@@ -67,7 +67,7 @@ If GitHub drops one trigger, a backup check catches up. A skipped check takes a 
 - **Google Alerts** (free, uses no AI tokens), see below.
 - **Remote job sites** (open to India): Wellfound, Turing, Uplers, Arc.dev, We Work Remotely, Himalayas and RemoteOK. These are found through public web search only; one is searched each day in the 4 PM run, as a third search. Any search line containing `remote` (and not `linkedin`) goes into this group.
 
-**Every run includes a LinkedIn search** (LinkedIn Jobs or HR hiring posts) plus one other portal. Lines containing `linkedin` take turns on their own, and the other portals take turns separately.
+**Every run includes a Naukri search.** **Every run includes a LinkedIn search** (LinkedIn Jobs or HR hiring posts) plus one other portal. Lines containing `linkedin` take turns on their own, and the other portals take turns separately.
 
 **Why LinkedIn shows fewer jobs than Instahyre or Glassdoor:** LinkedIn hides most job pages from search engines unless you're logged in, so AI web search sees only some of them. The agent doesn't log in to LinkedIn or scrape it (that's against LinkedIn's terms and gets blocked). To get more LinkedIn jobs, add Google Alerts for LinkedIn (see below). They're free and use no AI tokens.
 

@@ -1355,13 +1355,16 @@ async fn main() -> Result<()> {
         };
         let li: Vec<&String> = p.searches.iter().filter(is_li).collect();
         let remote: Vec<&String> = p.searches.iter().filter(is_remote).collect();
+        // Naukri gets a turn in every run
+        let is_naukri = |q: &&String| q.to_lowercase().contains("naukri");
+        let naukri: Vec<&String> = p.searches.iter().filter(is_naukri).collect();
         let other: Vec<&String> = p
             .searches
             .iter()
-            .filter(|q| !is_li(q) && !is_remote(q))
+            .filter(|q| !is_li(q) && !is_remote(q) && !is_naukri(q))
             .collect();
         let mut queries: Vec<&String> = vec![];
-        let li_n = if other.is_empty() {
+        let li_n = if other.is_empty() && naukri.is_empty() {
             per_run
         } else if li.is_empty() {
             0
@@ -1372,6 +1375,9 @@ async fn main() -> Result<()> {
             if !li.is_empty() {
                 queries.push(li[(run_no * li_n + i) % li.len()]);
             }
+        }
+        if !naukri.is_empty() && queries.len() < per_run {
+            queries.push(naukri[run_no % naukri.len()]);
         }
         let other_n = per_run - queries.len();
         for i in 0..other_n {
