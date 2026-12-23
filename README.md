@@ -48,7 +48,7 @@ See [Project Purpose, License, and Use](docs/project-purpose-and-use.md) for add
 | `.github/workflows/quality.yml` | Formatting, tests, Clippy and dependency security audit |
 
 ## Change what it searches for
-Edit `profile.json` → `searches`. Each run uses `searches_per_run` lines (currently 4) and moves on to the next lines in the following run, so all 52 lines are covered in about 4 to 5 days, subject to Groq's free daily limit. Write them like Google searches, e.g. `site:naukri.com automation test engineer Chennai`.
+Edit `profile.json` → `searches`. Each run uses `searches_per_run` lines (currently 4) and moves on to the next lines in the following run, so all 57 lines are covered in about a week, subject to Groq's free daily limit. Write them like Google searches, e.g. `site:naukri.com automation test engineer Chennai`.
 
 ## How the schedule works
 GitHub often runs cron jobs late or skips them. So each time has **two backup checks** (20 minutes and 1 hour later). Each check reads the run log in your live `jobs.json` and runs the agent only if the current slot hasn't run yet today:
