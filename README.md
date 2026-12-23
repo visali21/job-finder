@@ -48,7 +48,7 @@ See [Project Purpose, License, and Use](docs/project-purpose-and-use.md) for add
 | `.github/workflows/quality.yml` | Formatting, tests, Clippy and dependency security audit |
 
 ## Change what it searches for
-Edit `profile.json` → `searches`. Each run uses `searches_per_run` lines (default 2) and moves on to the next lines in the following run, so all 39 lines are covered every 2 days while staying inside Groq's free daily tokens. Write them like Google searches, e.g. `site:naukri.com automation test engineer Chennai`.
+Edit `profile.json` → `searches`. Each run uses `searches_per_run` lines (currently 4) and moves on to the next lines in the following run, so all 52 lines are covered in about 4 to 5 days, subject to Groq's free daily limit. Write them like Google searches, e.g. `site:naukri.com automation test engineer Chennai`.
 
 ## How the schedule works
 GitHub often runs cron jobs late or skips them. So each time has **two backup checks** (20 minutes and 1 hour later). Each check reads the run log in your live `jobs.json` and runs the agent only if the current slot hasn't run yet today:
@@ -94,6 +94,9 @@ Add up to 10 alerts. Good ones:
 
 ## Only trusted sites
 `allowed_sites` in `profile.json` lists the job boards and company sites you trust. Listings from any other site are dropped. Leave the list empty to keep every site.
+
+## Only your locations
+`allowed_locations` in `profile.json` lists the places you want (currently Chennai and remote). Other jobs are dropped. Leave the list empty to keep every location.
 
 ## Only relevant jobs
 `require_skill_match: true` drops any job whose title and summary mention none of your `core_skills` or `ai_skills`. This removes results like building architects, interior designers, sales and writing jobs. Set it to `false` to keep everything.

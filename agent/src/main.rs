@@ -38,6 +38,9 @@ struct Profile {
     ai_skills: Vec<String>,
     good_titles: Vec<String>,
     good_locations: Vec<String>,
+    /// Only keep jobs in these places. Empty = keep every location.
+    #[serde(default)]
+    allowed_locations: Vec<String>,
     domain_bonus: Vec<String>,
     exclude: Vec<String>,
     /// Only keep jobs linked from these sites (subdomains included). Empty = keep every site.
@@ -170,6 +173,20 @@ fn safe_http_url(value: &str) -> bool {
         && url.host_str().is_some()
         && url.username().is_empty()
         && url.password().is_none()
+}
+
+/// True when the job's location or title names an allowed place.
+/// The summary is checked only when the listing has no location.
+fn is_allowed_location(location: &str, title: &str, summary: &str, allowed: &[String]) -> bool {
+    if allowed.is_empty() {
+        return true;
+    }
+    let mut text = format!("{location} {title}");
+    if location.trim().is_empty() {
+        text = format!("{text} {summary}");
+    }
+    let text = text.to_lowercase();
+    allowed.iter().any(|place| text.contains(place.as_str()))
 }
 
 /// True when the job link is on an approved site or one of its subdomains.
@@ -1377,6 +1394,9 @@ async fn main() -> Result<()> {
     let before = found.len();
     found.retain(|j| is_allowed_site(&j.url, &p.allowed_sites));
     println!("From approved sites: {} of {}", found.len(), before);
+    let before = found.len();
+    found.retain(|j| is_allowed_location(&j.location, &j.title, &j.summary, &p.allowed_locations));
+    println!("In your locations: {} of {}", found.len(), before);
     // Drop jobs that mention none of your skills (e.g. building architects, sales, writers)
     if p.require_skill_match {
         let before = found.len();
@@ -1499,6 +1519,7 @@ async fn main() -> Result<()> {
         (j.first_seen.is_empty() || j.first_seen >= cutoff)
             && is_allowed_site(&j.url, &p.allowed_sites)
             && !is_junk_title(&j.title)
+            && is_allowed_location(&j.location, &j.title, &j.summary, &p.allowed_locations)
             && (!p.require_post_date || post_age_days(&j.posted, today_d).is_some())
             && post_age_days(&j.posted, today_d).is_none_or(|a| a <= max_age)
             && (!p.require_skill_match || {
@@ -1591,6 +1612,22 @@ mod tests {
             None
         );
         assert!(is_junk_title("www.linkedin.com - viewing lines [0 - 49]"));
+    }
+    #[test]
+    fn allowed_places() {
+        let allowed = vec!["chennai".to_string(), "remote".to_string()];
+        assert!(is_allowed_location("OMR, Chennai", "Tester", "", &allowed));
+        assert!(is_allowed_location("Remote (India)", "SDET", "", &allowed));
+        assert!(is_allowed_location("", "SDET - Chennai", "", &allowed));
+        assert!(is_allowed_location("", "SDET", "Remote role", &allowed));
+        assert!(!is_allowed_location(
+            "Pune",
+            "SDET",
+            "team in Chennai",
+            &allowed
+        ));
+        assert!(!is_allowed_location("", "SDET", "", &allowed));
+        assert!(is_allowed_location("Pune", "SDET", "", &[]));
     }
     #[test]
     fn approved_sites() {
