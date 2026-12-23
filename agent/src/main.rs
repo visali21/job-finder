@@ -857,6 +857,21 @@ fn linkedin_post_date(link: &str) -> Option<String> {
     )
 }
 
+/// Naukri job links end in the posting date (DDMMYY) followed by a six-digit serial number.
+fn naukri_post_date(link: &str) -> Option<String> {
+    let path = link.split(['?', '#']).next()?;
+    let found = Regex::new(r"naukri\.com/job-listings-.*-(\d{6})\d{6}$")
+        .ok()?
+        .captures(path)?;
+    let date = NaiveDate::parse_from_str(&found[1], "%d%m%y").ok()?;
+    Some(date.format("%Y-%m-%d").to_string())
+}
+
+/// Posting date taken from the link itself, which is more reliable than the search result
+fn link_post_date(link: &str) -> Option<String> {
+    linkedin_post_date(link).or_else(|| naukri_post_date(link))
+}
+
 /// Text left over from reading a search page, not a real job title
 fn is_junk_title(title: &str) -> bool {
     let t = title.to_lowercase();
@@ -1415,7 +1430,7 @@ async fn main() -> Result<()> {
     }
     let before = found.len();
     for j in found.iter_mut() {
-        if let Some(date) = linkedin_post_date(&j.url) {
+        if let Some(date) = link_post_date(&j.url) {
             j.posted = date;
         }
     }
@@ -1511,7 +1526,7 @@ async fn main() -> Result<()> {
         .to_string();
     let max_age = p.max_post_age_days;
     for j in db.jobs.iter_mut() {
-        if let Some(date) = linkedin_post_date(&j.url) {
+        if let Some(date) = link_post_date(&j.url) {
             j.posted = date;
         }
     }
@@ -1612,6 +1627,24 @@ mod tests {
             None
         );
         assert!(is_junk_title("www.linkedin.com - viewing lines [0 - 49]"));
+    }
+    #[test]
+    fn naukri_dates() {
+        let link =
+            "https://www.naukri.com/job-listings-tester-acme-chennai-5-to-7-years-040926019845";
+        assert_eq!(naukri_post_date(link).as_deref(), Some("2026-09-04"));
+        assert_eq!(
+            link_post_date(&format!("{link}?src=x")).as_deref(),
+            Some("2026-09-04")
+        );
+        assert_eq!(
+            naukri_post_date("https://www.naukri.com/selenium-jobs-in-chennai"),
+            None
+        );
+        assert_eq!(
+            naukri_post_date("https://www.naukri.com/job-listings-tester-999999019845"),
+            None
+        );
     }
     #[test]
     fn allowed_places() {
