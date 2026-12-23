@@ -761,6 +761,58 @@ fn push_job(out: &mut Vec<Job>, candidate: JobCandidate) {
     });
 }
 
+/// Jobs read from Naukri alert emails by scripts/naukri_alerts.py
+const ALERT_SOURCE: &str = "Naukri alert";
+
+#[derive(Deserialize, Default)]
+#[serde(default)]
+struct AlertJob {
+    title: String,
+    company: String,
+    location: String,
+    url: String,
+    posted: String,
+    summary: String,
+}
+
+fn parse_alert_jobs(json: &str) -> Vec<Job> {
+    let mut out = vec![];
+    for a in serde_json::from_str::<Vec<AlertJob>>(json).unwrap_or_default() {
+        if !is_allowed_site(&a.url, &["naukri.com".to_string()]) {
+            continue;
+        }
+        let before = out.len();
+        push_job(
+            &mut out,
+            JobCandidate {
+                title: a.title,
+                company: a.company,
+                location: a.location,
+                url: a.url,
+                posted: a.posted,
+                salary: String::new(),
+                email: String::new(),
+                summary: a.summary,
+            },
+        );
+        if let Some(job) = out.get_mut(before) {
+            job.source = ALERT_SOURCE.into();
+        }
+    }
+    out
+}
+
+/// Prefer the date in the link, except for alert jobs: Naukri itself just sent those,
+/// and a refreshed listing keeps the old date in its link.
+fn apply_link_date(job: &mut Job) {
+    if job.source == ALERT_SOURCE {
+        return;
+    }
+    if let Some(date) = link_post_date(&job.url) {
+        job.posted = date;
+    }
+}
+
 /// How many days ago a job was posted, from "2026-12-08", "2026-12-08T10:00", "3 days ago",
 /// "2 weeks ago", "1 month ago", "30+ days ago", "today", "just posted"… None when unknown.
 fn post_age_days(posted: &str, today: NaiveDate) -> Option<i64> {
@@ -1409,6 +1461,14 @@ async fn main() -> Result<()> {
         found.extend(fe);
     }
 
+    // Naukri alert emails go first, so they win over the same job found by web search
+    if let Some(json) = env("ALERT_JOBS_FILE").and_then(|f| std::fs::read_to_string(f).ok()) {
+        let mut alerts = parse_alert_jobs(&json);
+        println!("Naukri alert jobs: {}", alerts.len());
+        alerts.append(&mut found);
+        found = alerts;
+    }
+
     // Keep only recent postings. Relative dates ("3 days ago") become real dates for the dashboard.
     let today_d = now.date_naive();
     // Drop listings from sites that aren't on the approved list (copycat job portals)
@@ -1423,10 +1483,11 @@ async fn main() -> Result<()> {
         let before = found.len();
         found.retain(|j| {
             let text = format!("{} {}", j.title, j.summary).to_lowercase();
-            p.core_skills
-                .iter()
-                .chain(p.ai_skills.iter())
-                .any(|s| has_word(&text, s))
+            j.source == ALERT_SOURCE
+                || p.core_skills
+                    .iter()
+                    .chain(p.ai_skills.iter())
+                    .any(|s| has_word(&text, s))
         });
         println!(
             "Match at least one of your skills: {} of {}",
@@ -1436,9 +1497,7 @@ async fn main() -> Result<()> {
     }
     let before = found.len();
     for j in found.iter_mut() {
-        if let Some(date) = link_post_date(&j.url) {
-            j.posted = date;
-        }
+        apply_link_date(j);
     }
     found.retain(|j| {
         !is_junk_title(&j.title)
@@ -1532,9 +1591,7 @@ async fn main() -> Result<()> {
         .to_string();
     let max_age = p.max_post_age_days;
     for j in db.jobs.iter_mut() {
-        if let Some(date) = link_post_date(&j.url) {
-            j.posted = date;
-        }
+        apply_link_date(j);
     }
     db.jobs.retain(|j| {
         (j.first_seen.is_empty() || j.first_seen >= cutoff)
@@ -1543,7 +1600,7 @@ async fn main() -> Result<()> {
             && is_allowed_location(&j.location, &j.title, &j.summary, &p.allowed_locations)
             && (!p.require_post_date || post_age_days(&j.posted, today_d).is_some())
             && post_age_days(&j.posted, today_d).is_none_or(|a| a <= max_age)
-            && (!p.require_skill_match || {
+            && (!p.require_skill_match || j.source == ALERT_SOURCE || {
                 let text = format!("{} {}", j.title, j.summary).to_lowercase();
                 p.core_skills
                     .iter()
@@ -1651,6 +1708,18 @@ mod tests {
             naukri_post_date("https://www.naukri.com/job-listings-tester-999999019845"),
             None
         );
+    }
+    #[test]
+    fn alert_jobs() {
+        let json = r#"[{"title":"Specialist - Quality Engineering","location":"Chennai",
+            "url":"https://www.naukri.com/job-listings-x-chennai-040926019845","posted":"2026-12-22"},
+            {"title":"Fake","url":"https://example.net/job"}]"#;
+        let mut jobs = parse_alert_jobs(json);
+        assert_eq!(jobs.len(), 1);
+        assert_eq!(jobs[0].source, ALERT_SOURCE);
+        apply_link_date(&mut jobs[0]);
+        assert_eq!(jobs[0].posted, "2026-12-22");
+        assert!(parse_alert_jobs("not json").is_empty());
     }
     #[test]
     fn allowed_places() {

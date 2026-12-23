@@ -92,6 +92,14 @@ Add up to 10 alerts. Good ones:
 
 (Google Jobs, the job box in Google search, has no free feed, so Google Alerts is the free way to get Google results.)
 
+## Naukri job alerts (optional)
+Web search sees only part of Naukri. To add the jobs Naukri emails you:
+1. Create a job alert on Naukri.
+2. Use a separate Gmail account for alerts (forward them there if needed). Turn on 2-Step Verification and create an App Password.
+3. Add the repository secrets `NAUKRI_GMAIL_USER` and `NAUKRI_GMAIL_APP_PASSWORD`.
+
+`scripts/naukri_alerts.py` reads the last 3 days of alerts without changing the mailbox. Job titles, companies and links appear on your public dashboard.
+
 ## Only trusted sites
 `allowed_sites` in `profile.json` lists the job boards and company sites you trust. Listings from any other site are dropped. Leave the list empty to keep every site.
 

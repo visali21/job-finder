@@ -1,2 +1,3 @@
 agent/target/
 site/jobs.json
+__pycache__/
